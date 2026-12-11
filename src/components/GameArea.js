@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useRef, useState } from "react";
 
 import {
   View,
@@ -7,35 +7,87 @@ import {
   StyleSheet,
 } from "react-native";
 
-const LANES = 3;
-
 export default function GameArea({
-  objects,
-  playerLane,
+  objects = [],
+  playerLane = 1,
   height = 520,
+  onMoveLeft,
+  onMoveRight,
 }) {
+  const [roadWidth, setRoadWidth] = useState(0);
+
+  const touchStartX = useRef(0);
+  const touchStartY = useRef(0);
+
+  // TOUCH START
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.nativeEvent.locationX;
+    touchStartY.current = event.nativeEvent.locationY;
+  };
+
+  // TOUCH END
+  const handleTouchEnd = (event) => {
+    const endX = event.nativeEvent.locationX;
+    const endY = event.nativeEvent.locationY;
+
+    const differenceX = endX - touchStartX.current;
+    const differenceY = endY - touchStartY.current;
+
+    const horizontalSwipe = Math.abs(differenceX) > 30;
+    const verticalSwipe = Math.abs(differenceY) > 30;
+
+    // Ignore vertical swipes
+    if (verticalSwipe) {
+      return;
+    }
+
+    // Swipe LEFT
+    if (horizontalSwipe && differenceX < 0) {
+      onMoveLeft?.();
+      return;
+    }
+
+    // Swipe RIGHT
+    if (horizontalSwipe && differenceX > 0) {
+      onMoveRight?.();
+      return;
+    }
+
+    // TAP LEFT OR RIGHT
+    if (endX < roadWidth / 2) {
+      onMoveLeft?.();
+    } else {
+      onMoveRight?.();
+    }
+  };
+
   return (
-    <View style={[styles.road, { height }]}>
-
-      {/* Road background */}
-
+    <View
+      style={[styles.road, { height }]}
+      onLayout={(event) => {
+        setRoadWidth(event.nativeEvent.layout.width);
+      }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={handleTouchStart}
+      onResponderRelease={handleTouchEnd}
+    >
+      {/* ROAD BACKGROUND */}
       <View style={styles.roadBackground} />
 
-      {/* Lane dividers */}
-
+      {/* LANE DIVIDERS */}
       <View style={[styles.laneLine, { left: "33.33%" }]} />
       <View style={[styles.laneLine, { left: "66.66%" }]} />
 
-      {/* Road decoration */}
-
+      {/* ROAD BORDERS */}
       <View style={styles.roadSideLeft} />
       <View style={styles.roadSideRight} />
 
-      {/* Obstacles and coins */}
-
+      {/* OBSTACLES AND COINS */}
       {objects.map((item) => (
         <View
           key={item.id}
+          pointerEvents="none"
           style={[
             styles.gameObject,
             {
@@ -51,9 +103,9 @@ export default function GameArea({
         </View>
       ))}
 
-      {/* Player */}
-
+      {/* PLAYER */}
       <View
+        pointerEvents="none"
         style={[
           styles.player,
           {
@@ -62,28 +114,22 @@ export default function GameArea({
           },
         ]}
       >
-        <Text style={styles.playerEmoji}>
-          🏃
-        </Text>
+        <Text style={styles.playerEmoji}>🏃</Text>
       </View>
 
-      {/* Ground */}
-
+      {/* GROUND */}
       <View style={styles.groundLine} />
-
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
-road: {
-  flex: 1,
-  width: "100%",
-  backgroundColor: "#263238",
-  overflow: "hidden",
-  position: "relative",
-},
+  road: {
+    width: "100%",
+    backgroundColor: "#263238",
+    overflow: "hidden",
+    position: "relative",
+  },
 
   roadBackground: {
     ...StyleSheet.absoluteFillObject,
@@ -137,6 +183,7 @@ road: {
 
   playerEmoji: {
     fontSize: 43,
+    textAlign: "center",
   },
 
   groundLine: {

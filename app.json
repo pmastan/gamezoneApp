@@ -15,10 +15,16 @@
         "foregroundImage": "./assets/GameZone.png",
         "backgroundImage": "./assets/GameZone.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "com.pmastan.GameZone"
     },
     "web": {
       "favicon": "./assets/GameZone.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "76c99686-cf4f-4a26-a6c6-02341371a4ea"
+      }
     }
   }
 }

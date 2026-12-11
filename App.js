@@ -11,13 +11,11 @@ import {
 } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import GameMenu from "./src/components/GameMenu";
 import GameArea from "./src/components/GameArea";
 import GameHeader from "./src/components/GameHeader";
-import GameControls from "./src/components/GameControls";
 import GameOver from "./src/components/GameOver";
 
 const TICK_INTERVAL = 50;
@@ -26,7 +24,7 @@ const DEFAULT_GAME_HEIGHT = 520;
 const HIGH_SCORE_KEY = "GAMEZONE_HIGH_SCORE";
 const COINS_KEY = "GAMEZONE_TOTAL_COINS";
 
-// Difficulty configurations
+// DIFFICULTY SETTINGS
 const DIFFICULTY_SETTINGS = {
   easy: {
     baseSpeed: 3,
@@ -51,31 +49,30 @@ const DIFFICULTY_SETTINGS = {
 };
 
 export default function App() {
-
-  // Screen state
+  // SCREEN
   const [screen, setScreen] = useState("menu");
 
-  // Score state
+  // SCORE
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
 
-  // Total wallet coins
+  // WALLET COINS
   const [coins, setCoins] = useState(0);
-
-  // Current game coins only
   const [runCoins, setRunCoins] = useState(0);
 
-  // Difficulty
+  // DIFFICULTY
   const [difficulty, setDifficulty] = useState("medium");
 
-  // Player and objects
+  // PLAYER
   const [playerLane, setPlayerLane] = useState(1);
+
+  // OBJECTS
   const [objects, setObjects] = useState([]);
 
-  // Road height
+  // ROAD HEIGHT
   const [roadHeight, setRoadHeight] = useState(0);
 
-  // Game engine references
+  // GAME REFERENCES
   const objectsRef = useRef([]);
   const laneRef = useRef(1);
   const scoreRef = useRef(0);
@@ -87,9 +84,8 @@ export default function App() {
 
   const roadHeightRef = useRef(DEFAULT_GAME_HEIGHT);
 
-  // Measure road height
+  // MEASURE ROAD HEIGHT
   const handleRoadLayout = (event) => {
-
     const measuredHeight = event.nativeEvent.layout.height;
 
     if (measuredHeight > 0) {
@@ -98,13 +94,10 @@ export default function App() {
     }
   };
 
-  // Load saved data
+  // LOAD SAVED DATA
   useEffect(() => {
-
     const loadSavedData = async () => {
-
       try {
-
         const savedHighScore =
           await AsyncStorage.getItem(HIGH_SCORE_KEY);
 
@@ -112,7 +105,6 @@ export default function App() {
           await AsyncStorage.getItem(COINS_KEY);
 
         if (savedHighScore !== null) {
-
           const bestScore = Number(savedHighScore);
 
           if (Number.isFinite(bestScore)) {
@@ -121,7 +113,6 @@ export default function App() {
         }
 
         if (savedCoins !== null) {
-
           const totalCoins = Number(savedCoins);
 
           if (Number.isFinite(totalCoins) && totalCoins >= 0) {
@@ -129,20 +120,17 @@ export default function App() {
             coinsRef.current = totalCoins;
           }
         }
-
       } catch (error) {
         console.log("Loading saved data error:", error);
       }
     };
 
     loadSavedData();
-
   }, []);
 
-  // Move player left
+  // MOVE PLAYER LEFT
   const moveLeft = () => {
-
-    if (screen !== "game") return;
+    if (screen !== "game" || gameOverRef.current) return;
 
     const nextLane = Math.max(0, laneRef.current - 1);
 
@@ -150,10 +138,9 @@ export default function App() {
     setPlayerLane(nextLane);
   };
 
-  // Move player right
+  // MOVE PLAYER RIGHT
   const moveRight = () => {
-
-    if (screen !== "game") return;
+    if (screen !== "game" || gameOverRef.current) return;
 
     const nextLane = Math.min(2, laneRef.current + 1);
 
@@ -161,9 +148,8 @@ export default function App() {
     setPlayerLane(nextLane);
   };
 
-  // Finish game
+  // FINISH GAME
   const finishGame = async () => {
-
     if (gameOverRef.current) return;
 
     gameOverRef.current = true;
@@ -173,25 +159,21 @@ export default function App() {
     const finalScore = scoreRef.current;
 
     if (finalScore > highScore) {
-
       setHighScore(finalScore);
 
       try {
-
         await AsyncStorage.setItem(
           HIGH_SCORE_KEY,
           String(finalScore)
         );
-
       } catch (error) {
         console.log("Saving high score error:", error);
       }
     }
   };
 
-  // Start or restart game
+  // START / RESTART GAME
   const startGame = (selectedDifficulty = "medium") => {
-
     const validDifficulty =
       DIFFICULTY_SETTINGS[selectedDifficulty]
         ? selectedDifficulty
@@ -199,7 +181,7 @@ export default function App() {
 
     const settings = DIFFICULTY_SETTINGS[validDifficulty];
 
-    // Reset game engine
+    // RESET GAME ENGINE
     laneRef.current = 1;
     scoreRef.current = 0;
     speedRef.current = settings.baseSpeed;
@@ -209,28 +191,28 @@ export default function App() {
 
     objectsRef.current = [];
 
-    // Set difficulty
+    // RESET DIFFICULTY
     setDifficulty(validDifficulty);
 
-    // Reset current game
+    // RESET PLAYER
     setPlayerLane(1);
+
+    // RESET GAME DATA
     setScore(0);
     setObjects([]);
     setRunCoins(0);
 
-    // Keep total wallet coins unchanged
+    // KEEP TOTAL WALLET COINS
     setScreen("game");
   };
 
-  // Game engine
+  // GAME ENGINE
   useEffect(() => {
-
     if (screen !== "game") return;
 
     const settings = DIFFICULTY_SETTINGS[difficulty];
 
     const timer = setInterval(() => {
-
       if (gameOverRef.current) return;
 
       tickRef.current += 1;
@@ -240,13 +222,13 @@ export default function App() {
       const currentHeight =
         roadHeightRef.current || DEFAULT_GAME_HEIGHT;
 
-      // Move existing objects
+      // MOVE EXISTING OBJECTS
       let nextObjects = objectsRef.current.map((item) => ({
         ...item,
         y: item.y + speedRef.current,
       }));
 
-      // Difficulty-based spawning
+      // SPAWN OBJECTS
       const spawnInterval = Math.max(
         settings.minimumSpawnInterval,
         settings.spawnInterval -
@@ -254,12 +236,10 @@ export default function App() {
       );
 
       if (tick % spawnInterval === 0) {
-
         const lane = Math.floor(Math.random() * 3);
 
-        const type = Math.random() < 0.35
-          ? "coin"
-          : "obstacle";
+        const type =
+          Math.random() < 0.35 ? "coin" : "obstacle";
 
         nextObjects.push({
           id: ++objectIdRef.current,
@@ -269,21 +249,20 @@ export default function App() {
         });
       }
 
-      // Collision detection
+      // COLLISION AREA
       const playerZoneTop = currentHeight - 110;
       const playerZoneBottom = currentHeight - 45;
 
       let collectedCoins = 0;
       let collision = false;
 
+      // COLLISION DETECTION
       nextObjects = nextObjects.filter((item) => {
-
         if (
           item.lane === laneRef.current &&
           item.y >= playerZoneTop &&
           item.y <= playerZoneBottom
         ) {
-
           if (item.type === "obstacle") {
             collision = true;
           }
@@ -297,38 +276,32 @@ export default function App() {
         return item.y < currentHeight + 50;
       });
 
-      // Game over on collision
+      // GAME OVER
       if (collision) {
         finishGame();
         return;
       }
 
-      // Update objects
+      // UPDATE OBJECTS
       objectsRef.current = nextObjects;
       setObjects(nextObjects);
 
-      // Normal score
+      // NORMAL SCORE
       if (tick % 10 === 0) {
-
         scoreRef.current += 1;
-
         setScore(scoreRef.current);
       }
 
-      // Collect coins
+      // COLLECT COINS
       if (collectedCoins > 0) {
-
-        // Add 10 points per coin
         scoreRef.current += collectedCoins * 10;
-
         setScore(scoreRef.current);
 
-        // Update current game coins
         setRunCoins((previousCoins) => {
           return previousCoins + collectedCoins;
         });
 
-        // Update total wallet coins
+        // UPDATE TOTAL WALLET COINS
         const updatedCoins =
           coinsRef.current + collectedCoins;
 
@@ -336,7 +309,6 @@ export default function App() {
 
         setCoins(updatedCoins);
 
-        // Save total wallet coins
         AsyncStorage.setItem(
           COINS_KEY,
           String(updatedCoins)
@@ -345,7 +317,7 @@ export default function App() {
         });
       }
 
-      // Increase speed gradually
+      // INCREASE SPEED GRADUALLY
       speedRef.current = Math.min(
         settings.maxSpeed,
         settings.baseSpeed +
@@ -358,17 +330,13 @@ export default function App() {
 
   }, [screen, difficulty]);
 
-  // Android back button
+  // ANDROID BACK BUTTON
   useEffect(() => {
-
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-
         if (screen === "game" || screen === "gameover") {
-
           setScreen("menu");
-
           return true;
         }
 
@@ -380,9 +348,8 @@ export default function App() {
 
   }, [screen]);
 
-  // Main UI
+  // MAIN UI
   return (
-
     <LinearGradient
       colors={[
         "#3B0000",
@@ -395,9 +362,7 @@ export default function App() {
       end={{ x: 0, y: 1 }}
       style={styles.gradient}
     >
-
       <SafeAreaView style={styles.container}>
-
         <StatusBar
           backgroundColor="#3B0000"
           barStyle="light-content"
@@ -405,34 +370,28 @@ export default function App() {
 
         {/* HOME MENU */}
         {screen === "menu" && (
-
           <GameMenu
             onStart={startGame}
             highScore={highScore}
             coins={coins}
           />
-
         )}
 
         {/* GAME SCREEN */}
         {screen === "game" && (
-
           <View style={styles.gameContainer}>
 
             {/* HEADER */}
             <View style={styles.headerContainer}>
-
               <GameHeader
                 score={score}
                 highScore={highScore}
                 coinsCollected={runCoins}
               />
 
-              {/* CURRENT DIFFICULTY */}
               <Text style={styles.difficultyLabel}>
                 {difficulty.toUpperCase()} MODE
               </Text>
-
             </View>
 
             {/* ROAD */}
@@ -440,53 +399,40 @@ export default function App() {
               style={styles.roadContainer}
               onLayout={handleRoadLayout}
             >
-
               <GameArea
                 objects={objects}
                 playerLane={playerLane}
                 height={roadHeight || DEFAULT_GAME_HEIGHT}
+                onMoveLeft={moveLeft}
+                onMoveRight={moveRight}
               />
-
             </View>
-
-            {/* CONTROLS */}
-            <GameControls
-              onLeft={moveLeft}
-              onRight={moveRight}
-            />
 
             {/* TIP */}
             <Text style={styles.tip}>
-              TIP: Avoid obstacles and collect coins!
+              SWIPE LEFT / RIGHT OR TAP TO CHANGE LANES
             </Text>
 
           </View>
-
         )}
 
         {/* GAME OVER */}
         {screen === "gameover" && (
-
           <GameOver
             score={score}
             highScore={highScore}
             onRestart={() => startGame(difficulty)}
             onHome={() => setScreen("menu")}
           />
-
         )}
 
       </SafeAreaView>
-
     </LinearGradient>
-
   );
 }
 
-// Styles
+// STYLES
 const styles = StyleSheet.create({
-
-  // Main gradient background
   gradient: {
     flex: 1,
   },
@@ -497,7 +443,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
 
-  // Game screen background
   gameContainer: {
     flex: 1,
     backgroundColor: "transparent",
@@ -529,7 +474,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingTop: 8,
     paddingBottom: 10,
-    fontSize: 11,
+    paddingHorizontal: 8,
+    fontSize: 10,
   },
-
 });
